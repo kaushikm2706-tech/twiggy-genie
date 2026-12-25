@@ -115,7 +115,8 @@ evals/run_evals.py  the end-to-end eval;  tests/  60 tests
 ```
 
 ## Deploy
-Docker (Hugging Face Docker Space, Render, Railway, Fly): the included `Dockerfile` listens on `$PORT` (7860 default).
+Docker on Render (free plan, `render.yaml` included), Railway or Fly: the included `Dockerfile` listens on `$PORT`. (Hugging Face Docker Spaces need a PRO plan, so I did not use them.)
+On Render's free plan the service sleeps after 15 minutes without traffic and the SQLite file is ephemeral, so a keep-alive ping on `/healthz` every 10 minutes is used to keep it awake. Set `LLM_API_KEY` as a secret in the host dashboard; never commit it.
 Set `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` as **secrets** on the host. SQLite lives in `/tmp` on free hosts, so data resets on restart
 (tokens issued by `/api/eval/token` are minted fresh per test, so this is fine). Free hosts sleep when idle: ping `/healthz` every 10 minutes.
 
