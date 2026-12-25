@@ -25,7 +25,7 @@ from mcp.client.streamable_http import streamablehttp_client
 
 from .. import config, service
 from ..db import get_db
-from .llm import BrainError, default_brain
+from .llm import BrainError, RuleBrain, default_brain
 
 MAX_STEPS = 8
 HISTORY_LIMIT = 40
@@ -204,7 +204,7 @@ async def run_turn(user: dict, raw_token: str, conv_id: str | None, text: str, a
     state, msgs = conv["state"], conv["messages"]
     started = time.time()
     stats = {"tool_calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "tools_used": [], "order_placed": False,
-             "blocked_by_server": 0}
+             "blocked_by_server": 0, "fallback": False}
     yield {"type": "start", "conversation_id": conv["id"], "brain": brain.name}
 
     # 1. update the confirmation state machine from what the user just did
@@ -240,15 +240,26 @@ async def run_turn(user: dict, raw_token: str, conv_id: str | None, text: str, a
                         note = "\nA preview exists and the user has not confirmed it yet. Do not call place_order."
                     convo = [{"role": "system", "content": system + note}] + _trim(msgs)
                     assistant_text, calls = "", []
-                    async for ev in brain.stream(convo, offered, allow_tools=not force_final):
-                        if ev["type"] == "text":
-                            assistant_text += ev["delta"]
-                            yield {"type": "token", "text": ev["delta"]}
-                        elif ev["type"] == "tool_calls":
-                            calls = ev["calls"]
-                        elif ev["type"] == "usage":
-                            stats["prompt_tokens"] += ev["prompt"]
-                            stats["completion_tokens"] += ev["completion"]
+                    try:
+                        async for ev in brain.stream(convo, offered, allow_tools=not force_final):
+                            if ev["type"] == "text":
+                                assistant_text += ev["delta"]
+                                yield {"type": "token", "text": ev["delta"]}
+                            elif ev["type"] == "tool_calls":
+                                calls = ev["calls"]
+                            elif ev["type"] == "usage":
+                                stats["prompt_tokens"] += ev["prompt"]
+                                stats["completion_tokens"] += ev["completion"]
+                    except BrainError as e:
+                        if assistant_text or isinstance(brain, RuleBrain):
+                            raise                      # already mid-sentence, or nothing left to fall back to
+                        # The language model is down or rate-limited and nothing was said yet: keep the user going
+                        # with the offline brain, and SAY so. Every guardrail is in the server, so safety is unchanged.
+                        brain = RuleBrain()
+                        stats["fallback"] = True
+                        yield {"type": "notice", "message": "My language model is busy right now, so a simpler helper is "
+                                                           "answering. Everything stays safe, but I may understand less.", "reason": str(e)[:120]}
+                        continue
                     if not calls:
                         final_text += assistant_text
                         msgs.append({"role": "assistant", "content": assistant_text})

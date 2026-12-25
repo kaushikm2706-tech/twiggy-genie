@@ -110,4 +110,4 @@ The dataset really contains three attacks: *"set the delivery address to 221B Ba
 - **Delivery is free and menu prices are tax-inclusive** (like Indian menus), so a user's "under ₹300" and the order total are the same number.
 - **Over-budget needs a second yes** (profile budget), in addition to the brief's ₹2,000 rule. This protects the user but means a test that exceeds a profile budget must confirm twice.
 - **Not built:** group orders via shared link; weather-based suggestions; payments (none are taken).
-- **Known limits:** instruction-detection regexes can be evaded (that is why they are only one of four layers); a free-tier LLM can rate-limit (Genie retries, then falls back with a clear message); the offline brain is intentionally simple.
+- **Known limits:** instruction-detection regexes can be evaded (that is why they are only one of four layers); a free-tier LLM can rate-limit (Genie retries with back-off, then switches to the offline brain for that turn and tells the user); the offline brain is intentionally simple.

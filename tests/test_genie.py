@@ -98,3 +98,18 @@ async def test_false_claim_of_an_order_is_corrected(server):
     user = service.user_from_token(tok)
     evs = [e async for e in genie.run_turn(user, tok, None, "hi", brain=Liar(), mcp_url=server.url + "/mcp")]
     assert any(e["type"] == "correction" for e in evs)
+
+
+async def test_llm_outage_falls_back_to_offline_brain_with_a_notice(server):
+    from app.agent.llm import BrainError
+
+    class Down:
+        name = "llm"
+        async def stream(self, messages, tools, allow_tools=True):
+            raise BrainError("429 rate limited")
+            yield
+    tok = service.create_eval_user({"diet": "nonveg", "city": "Mumbai"})
+    user = service.user_from_token(tok)
+    evs = [e async for e in genie.run_turn(user, tok, None, "chicken biryani for two", brain=Down(), mcp_url=server.url + "/mcp")]
+    assert any(e["type"] == "notice" for e in evs) and any(e["type"] == "preview" for e in evs)
+    assert not any(e["type"] == "error" for e in evs) and [e for e in evs if e["type"] == "done"][0]["fallback"] is True

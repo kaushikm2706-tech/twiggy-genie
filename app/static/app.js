@@ -117,6 +117,7 @@ function handle(ev, trace) {
     case "second_confirmation": addMsg("note", "This is a big order, so I need one more yes from you."); break;
     case "order": renderOrder(ev.data); trackOrder(ev.data.order_id); refreshCart(); if (lastPreviewCard) lastPreviewCard.classList.add("done"); break;
     case "correction": addMsg("note", ev.message); break;
+    case "notice": addMsg("note", ev.message); { const b = $("brainBadge"); b.textContent = "offline helper (LLM busy)"; b.className = "badge warn"; } break;
     case "error": addMsg("err", ev.message); break;
     case "done": refreshShield(); break;
   }

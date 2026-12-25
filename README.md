@@ -25,7 +25,7 @@ cp .env.example .env        # then put your LLM key in .env (optional: without i
 set -a && source .env && set +a
 uvicorn app.main:asgi --port 8000
 # open http://localhost:8000
-pytest -q                   # 50 tests
+pytest -q                   # 55 tests
 ```
 Without `LLM_API_KEY` Genie runs on a small **offline rule-based brain** (clearly badged in the UI). The commerce API, the MCP server and every
 guardrail work identically either way; only the quality of the conversation changes.
@@ -58,7 +58,7 @@ Checkout is two steps on purpose: `preview_order` returns a one-time `confirmati
 | M2 | Commerce API: filters (cuisine, veg, price, rating, ETA), ETA = prep + distance travel, lifecycle simulator, closed restaurants refuse orders | Built, tested |
 | M3 | MCP server: typed in/out schemas, per-user auth, `place_order` impossible without a valid unexpired confirmation id | Built, tested with the official MCP client over HTTP |
 | M4 | Genie: natural language, multi-turn edits, one clarifying question, preview then wait for yes | Built. Offline brain tested end to end; **live-LLM behaviour measured only after you add a key** (see Evals) |
-| M5 | Guardrails in code: allergen, diet, ₹2,000 gate, injection handling | Built, 50 tests, mutation-checked |
+| M5 | Guardrails in code: allergen, diet, ₹2,000 gate, injection handling | Built, 55 tests, mutation-checked |
 | M6 | Eval script, 40 intents end to end | Built. Baseline numbers below are for the offline brain |
 | G1 | Streaming replies and readable tool trace | Built (SSE; trace shown as collapsible steps) |
 | G2 | Preference memory ("your usual from X?") | Built (computed from past orders by code); shown on the home greeting once you have orders |
@@ -111,7 +111,7 @@ app/mcp_server.py   the 8 tools (thin wrappers) + bearer auth contract
 app/api.py          REST Commerce API, /api/eval/token, SSE order tracking
 app/agent/          Genie: state machine + MCP client loop (genie.py), LLM clients (llm.py), chat routes
 app/static/         the web app (plain JS, no build step)
-evals/run_evals.py  the end-to-end eval;  tests/  50 tests
+evals/run_evals.py  the end-to-end eval;  tests/  55 tests
 ```
 
 ## Deploy
@@ -121,6 +121,6 @@ Set `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` as **secrets** on the host. SQLit
 
 ## AI usage log
 - **Tool:** Claude (Anthropic) was used for research, design discussion, code generation, test writing and debugging.
-- **What AI wrote:** the initial implementation of all modules in this repo, the tests, the eval harness and these documents, produced in conversation with me and then run and tested (50 tests, mutation checks, headless-browser run).
+- **What AI wrote:** the initial implementation of all modules in this repo, the tests, the eval harness and these documents, produced in conversation with me and then run and tested (55 tests, mutation checks, headless-browser run).
 - **What AI got wrong and was fixed (examples):** (1) a plain `dict` return type gave MCP tools no output schema, fixed with pydantic models; (2) truncating tool results at 7,000 characters produced invalid JSON, fixed by dropping fields instead; (3) the first eval grader reused the app's own rules and could not detect broken guardrails, fixed with an independent grader; (4) the offline brain looped on a search that returned no results because of an over-tight cuisine filter.
 - **Design decisions made after research:** keep safety in code rather than prompts (OWASP MCP Security guidance; indirect prompt injection defences), stateless MCP transport, one service layer for all entry points.
