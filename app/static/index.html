@@ -1,1 +1,66 @@
-<!doctype html><title>Twiggy Genie</title><h1>Twiggy Genie</h1>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie: order food by just asking</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<!-- ============ welcome / sign in ============ -->
+<main id="welcome" class="welcome">
+  <div class="hero">
+    <div class="logo">🧞 Twiggy <b>Genie</b></div>
+    <h1>Hungry? Just say it.</h1>
+    <p class="sub">Tell Genie what you feel like. It knows your diet and allergies, checks every dish in code, and always shows you the bill before anything is ordered.</p>
+  </div>
+  <section class="card auth">
+    <div class="tabs"><button id="tabGuest" class="on">Try it now</button><button id="tabSignup">Create account</button><button id="tabLogin">Log in</button></div>
+    <form id="authForm">
+      <div id="emailRows" hidden>
+        <label>Email<input id="email" type="email" autocomplete="email"></label>
+        <label>Password <small>(8+ characters)</small><input id="password" type="password" autocomplete="current-password"></label>
+      </div>
+      <div id="profileRows">
+        <label>Your name <small>(optional)</small><input id="name" maxlength="40" placeholder="Kaushik"></label>
+        <div class="row2">
+          <label>Diet<select id="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-veg</option></select></label>
+          <label>City<select id="city"></select></label>
+        </div>
+        <label>Allergies <small>(tap all that apply)</small></label>
+        <div id="allergenChips" class="chips"></div>
+        <label>Usual budget per order, ₹ <small>(optional)</small><input id="budget" type="number" min="50" placeholder="500"></label>
+      </div>
+      <button class="primary" id="authBtn" type="submit">Start ordering</button>
+      <p id="authErr" class="err" role="alert"></p>
+    </form>
+    <p class="fine">Guest mode creates a private throwaway profile. Nothing real is ever charged: this is a demo kitchen.</p>
+  </section>
+</main>
+
+<!-- ============ app ============ -->
+<div id="app" class="app" hidden>
+  <header>
+    <div class="logo">🧞 Twiggy <b>Genie</b></div>
+    <div class="who"><span id="whoLine"></span><span id="brainBadge" class="badge"></span><button id="logout" class="ghost">Switch user</button></div>
+  </header>
+  <section class="chat">
+    <div id="log" class="log" aria-live="polite"></div>
+    <div id="chips" class="chips quick"></div>
+    <form id="composer" class="composer">
+      <button type="button" id="mic" class="ghost" title="Speak (English or Hindi)">🎤</button>
+      <input id="msg" autocomplete="off" placeholder="e.g. a light jain lunch under 300, or 'kuch spicy chahiye'">
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+  </section>
+  <aside>
+    <div class="card"><h3>You</h3><div id="profileBox"></div></div>
+    <div class="card"><h3>Your cart</h3><div id="cartBox" class="muted">Empty for now.</div></div>
+    <div class="card"><h3>Your order</h3><div id="orderBox" class="muted">Nothing on its way yet.</div></div>
+    <div class="card shield"><h3>🛡 Safety log</h3><div id="shieldBox" class="muted">Nothing blocked so far.</div></div>
+  </aside>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

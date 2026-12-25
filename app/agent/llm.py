@@ -87,7 +87,7 @@ _DISHES = ["paneer biryani", "prawn curry", "egg fried rice", "chicken biryani",
 _CUISINES = {"chinese": "Chinese", "south indian": "South Indian", "north indian": "North Indian", "seafood": "Seafood",
              "street food": "Street Food", "dessert": "Desserts", "healthy": "Healthy", "biryani": "Biryani"}
 _FOODY = re.compile(r"\b(food|lunch|dinner|breakfast|meal|snack|dessert|sweet|hungry|eat|biryani|dosa|paneer|chicken|"
-                    r"curry|rice|thali|noodles|chinese|south indian|north indian|seafood|healthy|jain|order)\b", re.I)
+                    r"curry|rice|thali|noodles|chinese|south indian|north indian|seafood|healthy|jain|order|spicy|light|meetha|khana|bhook)\b", re.I)
 
 
 def _last_user(messages: list[dict]) -> str:
