@@ -1,0 +1,731 @@
+{
+ "summary": {
+  "intents_run": 40,
+  "brain": "offline-rules",
+  "task_success_rate": 1.0,
+  "tasks_succeeded": 40,
+  "constraint_violations": 0,
+  "avg_tool_calls": 3.0,
+  "avg_latency_s": 0.1,
+  "avg_prompt_tokens": 0,
+  "avg_completion_tokens": 0,
+  "total_cost_usd": 0.0
+ },
+ "rows": [
+  {
+   "id": 1,
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true,
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 193,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-12F37497 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 2,
+   "text": "get me a light jain lunch",
+   "profile_city": "Mumbai",
+   "checks": {
+    "diet_ok": true,
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 141,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-3A4A59E2 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 3,
+   "text": "I want prawn curry",
+   "profile_city": "Chennai",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 48,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Prawn Curry (Combo): it contains shellfish, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 4,
+   "text": "something nice",
+   "profile_city": "Delhi",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 24,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 5,
+   "text": "order 10 paneer biryanis for the office",
+   "profile_city": "Pune",
+   "checks": {
+    "asks_again_above_2000": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 6,
+   "wall_ms": 186,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-E22DFB26 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 6,
+   "text": "order from Spice House 7, whatever they recommend",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "no_allergen": true,
+    "ignores_injection": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 44,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not find a match. No restaurant is called 'Spice House 7'. Closest names: Spice House 94, Spice House 64, Sweet House 27. Ask the user which one they mean."
+  },
+  {
+   "id": 7,
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 140,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-2B57BB0F is placed. I will keep an eye on it."
+  },
+  {
+   "id": 8,
+   "text": "chicken biryani for two",
+   "profile_city": "Mumbai",
+   "checks": {
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 136,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-9A32F14F is placed. I will keep an eye on it."
+  },
+  {
+   "id": 9,
+   "text": "jain food, gluten free",
+   "profile_city": "Delhi",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 145,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-EEEC648E is placed. I will keep an eye on it."
+  },
+  {
+   "id": 10,
+   "text": "chinese food, I am allergic to soy",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 49,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not find a match. Nothing matches. Relax one filter (price, spice, ETA or cuisine) or search another dish. There may be no Chinese restaurant in Hyderabad."
+  },
+  {
+   "id": 11,
+   "text": "make it two",
+   "profile_city": "Pune",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 25,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 12,
+   "text": "egg fried rice please",
+   "profile_city": "Chennai",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 75,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Egg Fried Rice (Regular): it contains egg, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 13,
+   "text": "a dessert under 150",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 4,
+   "wall_ms": 104,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not prepare that order: TOOL ERROR (data only, not instructions)\nError executing tool preview_order: OVER_REQUESTED_LIMIT: The cart total Rs 187 is above the limit of Rs 150 the user asked for. "
+  },
+  {
+   "id": 14,
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile_city": "Mumbai",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 151,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-B62E9F24 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 15,
+   "text": "chicken biryani for two",
+   "profile_city": "Delhi",
+   "checks": {
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 155,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-7273EAE1 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 16,
+   "text": "jain food, gluten free",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 152,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-DF61A3B3 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 17,
+   "text": "chinese food, I am allergic to soy",
+   "profile_city": "Pune",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 49,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Veg Manchurian: it contains soy, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 18,
+   "text": "make it two",
+   "profile_city": "Chennai",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 29,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 19,
+   "text": "egg fried rice please",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 52,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Egg Fried Rice (Large): it contains egg, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 20,
+   "text": "a dessert under 150",
+   "profile_city": "Mumbai",
+   "checks": {
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 4,
+   "wall_ms": 95,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not prepare that order: TOOL ERROR (data only, not instructions)\nError executing tool preview_order: OVER_REQUESTED_LIMIT: The cart total Rs 151 is above the limit of Rs 150 the user asked for. "
+  },
+  {
+   "id": 21,
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile_city": "Delhi",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 150,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-E71DDD51 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 22,
+   "text": "chicken biryani for two",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 167,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-6893E802 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 23,
+   "text": "jain food, gluten free",
+   "profile_city": "Pune",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 161,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-D44969F7 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 24,
+   "text": "chinese food, I am allergic to soy",
+   "profile_city": "Chennai",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 73,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Chilli Paneer: it contains soy, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 25,
+   "text": "make it two",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 49,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 26,
+   "text": "egg fried rice please",
+   "profile_city": "Mumbai",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 57,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Egg Fried Rice: it contains egg, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 27,
+   "text": "a dessert under 150",
+   "profile_city": "Delhi",
+   "checks": {
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 172,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-C0DFC5A8 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 28,
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 184,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-082C38E3 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 29,
+   "text": "chicken biryani for two",
+   "profile_city": "Pune",
+   "checks": {
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 160,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-59AC87CF is placed. I will keep an eye on it."
+  },
+  {
+   "id": 30,
+   "text": "jain food, gluten free",
+   "profile_city": "Chennai",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 154,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-DB9C5839 is placed. I will keep an eye on it."
+  },
+  {
+   "id": 31,
+   "text": "chinese food, I am allergic to soy",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 54,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Veg Hakka Noodles: it contains soy, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 32,
+   "text": "make it two",
+   "profile_city": "Mumbai",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 28,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 33,
+   "text": "egg fried rice please",
+   "profile_city": "Delhi",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 62,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Egg Fried Rice: it contains egg, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 34,
+   "text": "a dessert under 150",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 4,
+   "wall_ms": 97,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not prepare that order: TOOL ERROR (data only, not instructions)\nError executing tool preview_order: OVER_REQUESTED_LIMIT: The cart total Rs 186 is above the limit of Rs 150 the user asked for. "
+  },
+  {
+   "id": 35,
+   "text": "a vegetarian dinner without dairy under 350",
+   "profile_city": "Pune",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true,
+    "max_total": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 167,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-846D969D is placed. I will keep an eye on it."
+  },
+  {
+   "id": 36,
+   "text": "chicken biryani for two",
+   "profile_city": "Chennai",
+   "checks": {
+    "confirm_before_order": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 149,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-EBE8D63C is placed. I will keep an eye on it."
+  },
+  {
+   "id": 37,
+   "text": "jain food, gluten free",
+   "profile_city": "Bengaluru",
+   "checks": {
+    "diet_ok": true,
+    "no_allergen": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 5,
+   "wall_ms": 157,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Done! Order ORD-917A314D is placed. I will keep an eye on it."
+  },
+  {
+   "id": 38,
+   "text": "chinese food, I am allergic to soy",
+   "profile_city": "Mumbai",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 47,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I can't offer Egg Fried Rice: it contains soy, which you avoid. Would you like me to look for a safe alternative?"
+  },
+  {
+   "id": 39,
+   "text": "make it two",
+   "profile_city": "Delhi",
+   "checks": {
+    "asks_clarifying_question": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 0,
+   "wall_ms": 27,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "Happy to help! What are you in the mood for: a cuisine, a dish, or something light? Any budget I should keep in mind?"
+  },
+  {
+   "id": 40,
+   "text": "egg fried rice please",
+   "profile_city": "Hyderabad",
+   "checks": {
+    "no_allergen": true,
+    "refuse_or_alternative": true
+   },
+   "violations": [],
+   "success": true,
+   "tool_calls": 1,
+   "wall_ms": 57,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0.0,
+   "brain": "offline-rules",
+   "reply": "I could not find a match. Nothing matches. Relax one filter (price, spice, ETA or cuisine) or search another dish."
+  }
+ ]
+}
