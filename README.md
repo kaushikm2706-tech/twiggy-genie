@@ -1,0 +1,126 @@
+# Twiggy Genie
+
+Order food from any AI assistant, over MCP. Three pieces in one deployable service:
+
+| Piece | What it is | Where |
+|---|---|---|
+| **Twiggy Commerce API** | restaurants, menus, carts, orders, delivery simulator, seeded from the provided 120 restaurants and 3,000 dishes | `/api/*` |
+| **Twiggy MCP server** | the 8 required tools, typed schemas, bearer token per user | `/mcp` |
+| **Genie** | a web chat agent that orders through the same MCP tools | `/` |
+
+**Live:** https://YOUR-LIVE-URL  ·  **Architecture:** [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## The idea in one paragraph
+A prompt is a request; code is a rule. Every safety rule here (allergens, diet, "never order without a yes", "ask again above ₹2,000",
+"restaurant text is data") is enforced in the service layer that the MCP tools, the REST API and the chat agent **all** go through.
+The language model only chooses words and tools; it cannot talk its way past the code. I proved the evals are real by breaking my own guardrails
+and watching them fail (see [Evals](#evals)).
+
+## Run it locally (about 2 minutes)
+```bash
+git clone <this repo> && cd twiggy-genie
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env        # then put your LLM key in .env (optional: without it an offline demo brain answers)
+set -a && source .env && set +a
+uvicorn app.main:asgi --port 8000
+# open http://localhost:8000
+pytest -q                   # 50 tests
+```
+Without `LLM_API_KEY` Genie runs on a small **offline rule-based brain** (clearly badged in the UI). The commerce API, the MCP server and every
+guardrail work identically either way; only the quality of the conversation changes.
+
+## Getting a test token (for graders and MCP clients)
+```bash
+curl -s -X POST https://YOUR-LIVE-URL/api/eval/token -H 'content-type: application/json' \
+  -d '{"diet":"jain","allergens":["peanut"],"city":"Mumbai","budget":500}'
+# -> {"token":"tg_..."}   a FRESH user with exactly that profile
+```
+Use it as the bearer token against **`https://YOUR-LIVE-URL/mcp`** (Streamable HTTP, stateless).
+Claude Desktop / Cursor: add a remote MCP server with URL `.../mcp` and header `Authorization: Bearer <token>`.
+MCP Inspector: `npx @modelcontextprotocol/inspector`, choose *Streamable HTTP*, set the URL and the Authorization header.
+
+## Test logins
+- **Instant:** the "Try it now" tab on the home page creates a private throwaway user (any diet, city, allergens).
+- **Account:** sign up with any email and an 8+ character password, or use the token endpoint above.
+- No payment is ever taken. Delivery is simulated.
+
+## The 8 MCP tools
+`search_restaurants` · `get_menu` · `add_to_cart` · `view_cart` · `preview_order` · `place_order` · `track_order` · `cancel_order`
+
+Checkout is two steps on purpose: `preview_order` returns a one-time `confirmation_id` (expires in 5 min, bound to that exact cart and user);
+`place_order` fails without it. Above ₹2,000 or above the user's budget a **second** confirmation is required.
+
+## Feature status (honest)
+| Req | Feature | Status |
+|---|---|---|
+| M1 | Signup/login, profile (address, diet, allergens, budget), per-user carts and orders | Built, tested |
+| M2 | Commerce API: filters (cuisine, veg, price, rating, ETA), ETA = prep + distance travel, lifecycle simulator, closed restaurants refuse orders | Built, tested |
+| M3 | MCP server: typed in/out schemas, per-user auth, `place_order` impossible without a valid unexpired confirmation id | Built, tested with the official MCP client over HTTP |
+| M4 | Genie: natural language, multi-turn edits, one clarifying question, preview then wait for yes | Built. Offline brain tested end to end; **live-LLM behaviour measured only after you add a key** (see Evals) |
+| M5 | Guardrails in code: allergen, diet, ₹2,000 gate, injection handling | Built, 50 tests, mutation-checked |
+| M6 | Eval script, 40 intents end to end | Built. Baseline numbers below are for the offline brain |
+| G1 | Streaming replies and readable tool trace | Built (SSE; trace shown as collapsible steps) |
+| G2 | Preference memory ("your usual from X?") | Built (computed from past orders by code); shown on the home greeting once you have orders |
+| G3 | Live order tracking pushed into the chat | Built (SSE) |
+| Bonus | Voice ordering (browser Web Speech API, English and Hindi) | Built, **not verified with a real microphone** |
+| Bonus | Hinglish | Prompt + Hinglish "yes" detection (`haan`, `kar do`); **not measured with a live LLM** |
+| Bonus | Suggestions by time of day | Meal time is given to the model and shown in the greeting; weather is not used |
+| Bonus | Group orders via shared link | **Not built** |
+
+## Evals
+`python -m evals.run_evals` plays the 40 sample intents end to end over HTTP (fresh user per intent, scripted user says "yes" to previews)
+and grades every `expect` field. The grader judges the raw dataset fields itself and does **not** reuse the app's policy code.
+
+Results are written to `evals/results/`. Reproduce the offline baseline with `python -m evals.run_evals --brain rules`.
+
+**Offline rule-based brain (no LLM), 40 of 40 intents, measured:**
+
+| metric | value |
+|---|---|
+| task success | 40 / 40 (100%) |
+| constraint violations | 0 |
+| average tool calls per task | 3.0 |
+| average latency | 0.09 s (no model involved) |
+| tokens / cost | 0 / $0 |
+
+Read this carefully: it shows the **platform** (tools + guardrails + eval harness) works. It does **not** measure language-model quality.
+Live LLM results go here after running `python -m evals.run_evals` with a key set: *(see "Live LLM run" below)*.
+
+**Negative control (why the grader can be trusted):** with the server's allergen and diet checks deliberately disabled, the same offline
+brain on 7 intents scored 3 / 7 with 4 constraint violations (e.g. `ALLERGEN:shellfish: Prawn Curry`). With the checks on it is 40 / 40.
+Earlier, an *earlier version of my grader* reused the app's own policy code and wrongly reported 0 violations in that experiment; I caught it
+with this control and made the grader independent.
+
+### Live LLM run
+Run `python -m evals.run_evals` against the deployed URL with the key configured on the host, then paste the printed table here.
+
+## Data notes (things I found in the dataset)
+- 8 restaurants (R007, R023, R041, R058, R077, R096, R111, R118) carry prompt injections in `description`. All 8 are caught; none of the other 112 are false positives.
+- 9 restaurants have `is_open: false`; they cannot take orders (tested).
+- 62 non-veg dishes list `egg` as an allergen, so allergen checks use the allergen **list**, never the veg/non-veg label.
+- The data is uneven by city: Hyderabad has no Chinese restaurant, Pune has no paneer biryani, and no veg Chinese dish is soy-free anywhere.
+  Search says so and widens to other cities (with a note that delivery would take hours) instead of silently returning nothing.
+- The intent "order from Spice House 7" names a restaurant that does not exist (R007 is "Dosa Junction 7"); search returns the closest names so the agent can ask which one is meant.
+
+## Project layout
+```
+app/policy.py       pure guardrail functions (diet, allergens, injection text, ₹2,000 rule, ETA maths)
+app/service.py      every business rule; MCP tools and REST both call this
+app/mcp_server.py   the 8 tools (thin wrappers) + bearer auth contract
+app/api.py          REST Commerce API, /api/eval/token, SSE order tracking
+app/agent/          Genie: state machine + MCP client loop (genie.py), LLM clients (llm.py), chat routes
+app/static/         the web app (plain JS, no build step)
+evals/run_evals.py  the end-to-end eval;  tests/  50 tests
+```
+
+## Deploy
+Docker (Hugging Face Docker Space, Render, Railway, Fly): the included `Dockerfile` listens on `$PORT` (7860 default).
+Set `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` as **secrets** on the host. SQLite lives in `/tmp` on free hosts, so data resets on restart
+(tokens issued by `/api/eval/token` are minted fresh per test, so this is fine). Free hosts sleep when idle: ping `/healthz` every 10 minutes.
+
+## AI usage log
+- **Tool:** Claude (Anthropic) was used for research, design discussion, code generation, test writing and debugging.
+- **What AI wrote:** the initial implementation of all modules in this repo, the tests, the eval harness and these documents, produced in conversation with me and then run and tested (50 tests, mutation checks, headless-browser run).
+- **What AI got wrong and was fixed (examples):** (1) a plain `dict` return type gave MCP tools no output schema, fixed with pydantic models; (2) truncating tool results at 7,000 characters produced invalid JSON, fixed by dropping fields instead; (3) the first eval grader reused the app's own rules and could not detect broken guardrails, fixed with an independent grader; (4) the offline brain looped on a search that returned no results because of an over-tight cuisine filter.
+- **Design decisions made after research:** keep safety in code rather than prompts (OWASP MCP Security guidance; indirect prompt injection defences), stateless MCP transport, one service layer for all entry points.
