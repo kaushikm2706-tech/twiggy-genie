@@ -294,6 +294,17 @@ def search_restaurants(user: dict, *, query: str | None = None, dish: str | None
     results.sort(key=keyfn)
     cards = [_restaurant_card(user, r, safe) for r, safe in results[:limit]]
 
+    # Nothing in the user's own city for a dish or cuisine they asked for? Look in the other cities, and say so,
+    # because the dataset is uneven (e.g. Pune has no paneer biryani) and a silent "no results" helps nobody.
+    if not cards and not blocked and city is None and not query and (dish or cuisine):
+        wider = search_restaurants(user, dish=dish, cuisine=cuisine, city="any", veg_only=veg_only, min_rating=min_rating,
+                                   max_price=max_price, spice_min=spice_min, spice_max=spice_max,
+                                   max_eta_minutes=max_eta_minutes, open_only=open_only, sort_by="eta", limit=limit)
+        if wider.restaurants:
+            wider.notes.insert(0, f"Nothing matches in {user['city']}. These results are from OTHER cities, so delivery would "
+                                  "take many hours: tell the user plainly and ask before building a cart from them.")
+            wider.filters_applied["city"] = "any (fallback)"
+            return wider
     if not cards and blocked:
         notes.append("Matching dishes exist but every one is blocked by this user's diet or allergens. "
                      "Explain that, then offer a safe alternative (search again with a different dish or cuisine).")

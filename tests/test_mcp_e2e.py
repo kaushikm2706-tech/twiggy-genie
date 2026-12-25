@@ -13,15 +13,6 @@ REQUIRED = {"search_restaurants", "get_menu", "add_to_cart", "view_cart", "previ
             "track_order", "cancel_order"}
 
 
-@pytest.fixture(scope="module")
-def server():
-    from app import db
-    import tempfile, os
-    db.reset_db_for_tests(os.path.join(tempfile.mkdtemp(), "e2e.db"))
-    with LiveServer() as s:
-        yield s
-
-
 def token(server, **profile):
     r = httpx.post(server.url + "/api/eval/token", json=profile)
     assert r.status_code == 200
