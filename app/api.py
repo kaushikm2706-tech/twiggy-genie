@@ -219,3 +219,41 @@ def meta():
             "allergens": ["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"],
             "cuisines": sorted({r["cuisine"] for r in cat.restaurants.values()}),
             "high_value_threshold": config.HIGH_VALUE_THRESHOLD}
+
+
+# ------------------------------------------------------------------ bonus: group orders via a shared link
+from . import groups   # noqa: E402
+
+
+class GroupBody(BaseModel):
+    restaurant_id: str
+
+
+class PickBody(BaseModel):
+    guest: str = ""
+    diet: str = "nonveg"
+    allergens: list[str] = Field(default_factory=list)
+    dish_id: str
+    quantity: int = 1
+    as_host: bool = False
+
+
+@router.post("/groups")
+def create_group(body: GroupBody, user: dict = Depends(current_user)):
+    return groups.create_group(user, body.restaurant_id)
+
+
+@router.get("/groups/{code}")                     # public on purpose: friends have no account; the code is the secret
+def group_view(code: str, diet: str | None = None, allergens: str | None = None):
+    return groups.public_view(code, diet, [a for a in (allergens or "").split(",") if a.strip()])
+
+
+@router.post("/groups/{code}/picks")
+def group_pick(code: str, body: PickBody, authorization: str | None = Header(default=None)):
+    host = current_user(authorization) if body.as_host else None
+    return groups.add_pick(code, body.guest, body.diet, body.allergens, body.dish_id, body.quantity, host=host)
+
+
+@router.post("/groups/{code}/merge")
+def group_merge(code: str, user: dict = Depends(current_user)):
+    return groups.merge_into_cart(user, code)

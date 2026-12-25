@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from .. import config
+from .. import config, service
 from ..api import bearer_token, current_user
 from . import genie
 from .llm import default_brain
@@ -35,5 +35,6 @@ async def chat(body: ChatBody, user: dict = Depends(current_user), authorization
 @router.get("/genie/context")
 def context(user: dict = Depends(current_user)):
     """What the UI needs to greet the user: meal time, their usual order (G2) and which brain is active."""
-    return {"meal_time": genie.meal_time(), "usual": genie.usual_order(user), "brain": default_brain().name,
+    meal = genie.meal_time()
+    return {"meal_time": meal, "suggestions": service.suggestions(user, meal), "usual": genie.usual_order(user), "brain": default_brain().name,
             "model": config.LLM_MODEL if config.LLM_API_KEY else None}

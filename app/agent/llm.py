@@ -182,7 +182,7 @@ class RuleBrain:
             return self._say("Okay.")
         if "place_order" in offered:        # the code only offers this tool after a preview AND a yes
             return [self._call("place_order", confirmation_id="filled-in-by-code")]
-        if not _FOODY.search(text):
+        if not _FOODY.search(text) and not self._dish_kw(text):
             return self._say("Happy to help! What are you in the mood for: a cuisine, a dish, or something light? "
                              "Any budget I should keep in mind?")
         if re.search(r"\b(track|where is|status)\b", text):
@@ -208,12 +208,21 @@ class RuleBrain:
             kw["query"] = re.search(r"order from ([a-z ]+ \d+)", text).group(1).title()
         return [self._call("search_restaurants", **kw)]
 
-    @staticmethod
-    def _dish_kw(text: str) -> str | None:
+    _names: list[str] | None = None
+
+    @classmethod
+    def _catalog_names(cls) -> list[str]:
+        if cls._names is None:
+            from ..catalog import get_catalog
+            cls._names = sorted({d["name"].lower() for d in get_catalog().dishes.values()}, key=len, reverse=True)
+        return cls._names
+
+    @classmethod
+    def _dish_kw(cls, text: str) -> str | None:
         for d in _DISHES:
             if d in text:
                 return d
-        return None
+        return next((n for n in cls._catalog_names() if n in text), None)     # any real dish name, longest first
 
     @staticmethod
     def _quantity(text: str) -> int:

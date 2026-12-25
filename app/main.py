@@ -55,6 +55,11 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/g/{code}", include_in_schema=False)
+def group_page(code: str):
+    return FileResponse(STATIC / "group.html", headers={"Cache-Control": "no-store"})
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 app.mount("/", mcp.streamable_http_app())          # last: serves /mcp for everything the routes above did not match
 

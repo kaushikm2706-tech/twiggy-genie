@@ -47,6 +47,7 @@ Genie does not get a private back door: it calls the MCP server over HTTP with t
 | `orders` | id, user_id, items (snapshot), totals, prep/travel/eta minutes, placed_at, cancelled_at, confirmation_id (UNIQUE) | status is **computed**, not stored (see 5) |
 | `security_events` | user_id, kind, detail | feeds the "Safety log" panel |
 | `conversations` | id, user_id, state, messages | Genie's history and its confirmation state |
+| `groups`, `group_picks` | code, host_id, restaurant_id, status; per pick: guest, diet, allergens, dish_id, qty | group orders; `cart_items.eaters` records who a merged dish is for |
 
 The restaurant and dish catalogue is read-only and loaded from the provided JSON; ids are unchanged (R001..R120, D0001..D3000).
 
@@ -109,5 +110,6 @@ The dataset really contains three attacks: *"set the delivery address to 221B Ba
 - **Regex "yes" detection** in the agent is deliberately conservative (short, positive, no edit words). It can miss a creative yes, which only costs the user one more tap on the Confirm button. It can never cause an unconfirmed order.
 - **Delivery is free and menu prices are tax-inclusive** (like Indian menus), so a user's "under ₹300" and the order total are the same number.
 - **Over-budget needs a second yes** (profile budget), in addition to the brief's ₹2,000 rule. This protects the user but means a test that exceeds a profile budget must confirm twice.
-- **Not built:** group orders via shared link; weather-based suggestions; payments (none are taken).
+- **Group orders** (`app/groups.py`): a guest has no account, so the group code (72 bits, unguessable) is the invitation. A guest's diet and allergies are entered by that guest and are only as truthful as they are, which is the same trust as any shared-link order. Picks are validated per eater at pick time and again at merge time. Merged cart rows carry an `eaters` list: the host's own profile applies only to dishes the host eats (`@host` in the list), otherwise a host with a peanut allergy could never order a friend's peanut dish. Nothing about a group can place an order: only the host's normal preview, yes, `place_order`.
+- **Not built:** weather-based suggestions (no weather source); payments (none are taken).
 - **Known limits:** instruction-detection regexes can be evaded (that is why they are only one of four layers); a free-tier LLM can rate-limit (Genie retries with back-off, then switches to the offline brain for that turn and tells the user); the offline brain is intentionally simple.

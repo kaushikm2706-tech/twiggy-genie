@@ -72,6 +72,7 @@ function greet(me, ctx) {
   addGenie(hello + (me.allergens.length ? `\nI already know you avoid ${me.allergens.map((a) => ALLERGEN_LABEL[a] || a).join(", ").toLowerCase()}, so I will never put that in your cart.` : ""));
   const chips = $("chips"); chips.innerHTML = "";
   const ideas = ["Something spicy under 300", "A light lunch", "Surprise me", "Kuch meetha chahiye"];
+  (ctx.suggestions || []).slice(0, 2).reverse().forEach((x) => ideas.unshift(`${x.dish} from ${x.restaurant}`));
   if (ctx.usual) ideas.unshift(`My usual: ${ctx.usual.dish} from ${ctx.usual.restaurant}`);
   ideas.forEach((t) => { const b = el("button", "", t); b.type = "button"; b.onclick = () => send(t); chips.append(b); });
 }
@@ -132,9 +133,44 @@ function renderCart(c, keep) {
   if (!c || !c.lines.length) { box.className = "muted"; box.textContent = "Empty for now."; return; }
   box.className = "";
   const h = el("div", "kv"); h.append(el("b", "", c.restaurant_name), el("span", "muted", c.eta_minutes + " min")); box.append(h);
-  c.lines.forEach((l) => { const d = el("div", "kv"); d.append(el("span", "", `${l.quantity} × ${l.name}`), el("span", "", rupee(l.line_total))); box.append(d); });
+  c.lines.forEach((l) => { const d = el("div", "kv"); d.append(el("span", "", `${l.quantity} × ${l.name}` + (l.for_people && l.for_people.length ? ` (${l.for_people.join(", ")})` : "")), el("span", "", rupee(l.line_total))); box.append(d); });
   const t = el("div", "kv"); t.append(el("b", "", "Total"), el("b", "", rupee(c.total))); box.append(t);
   c.warnings.filter((w) => w !== "Your cart is empty.").forEach((w) => box.append(el("div", "muted", "⚠ " + w)));
+  offerGroup(c);
+}
+
+// ------------------------------------------------------------------ group orders (friends join by link, no account)
+let groupCode = null, groupTimer = null;
+function offerGroup(c) {
+  if (groupCode) return;
+  const box = $("groupBox"); box.innerHTML = "";
+  const b = el("button", "ghost", "Invite friends to this order");
+  b.onclick = async () => {
+    try {
+      const g = await api("/api/groups", { method: "POST", body: JSON.stringify({ restaurant_id: c.restaurant_id }) });
+      groupCode = g.code;
+      for (const l of c.lines) await api(`/api/groups/${g.code}/picks`, { method: "POST", body: JSON.stringify({ as_host: true, dish_id: l.dish_id, quantity: l.quantity }) }).catch(() => {});
+      pollGroup(); groupTimer = setInterval(pollGroup, 4000);
+    } catch (e) { addMsg("err", e.message); }
+  };
+  box.className = ""; box.append(el("div", "muted", `Share a link for ${c.restaurant_name}. Friends pick their own dishes; unsafe ones for them are blocked.`), b);
+}
+async function pollGroup() {
+  if (!groupCode) return;
+  let g; try { g = await api(`/api/groups/${groupCode}`); } catch { return; }
+  const box = $("groupBox"); box.innerHTML = ""; box.className = "";
+  const url = location.origin + "/g/" + groupCode;
+  const inp = el("input"); inp.value = url; inp.readOnly = true; inp.onclick = () => inp.select();
+  box.append(el("div", "muted", "Send this link to your friends:"), inp);
+  const names = Object.keys(g.people);
+  if (!names.length) box.append(el("div", "muted", "Waiting for picks…"));
+  names.forEach((n) => { const d = el("div", "kv"); d.append(el("b", "", n === "@host" ? "You" : n), el("span", "muted", g.people[n].map((x) => `${x.qty}× ${x.name}`).join(", "))); box.append(d); });
+  box.append(el("div", "kv", "")); const t = el("div", "kv"); t.append(el("b", "", "Group total"), el("b", "", rupee(g.total))); box.append(t);
+  if (g.status === "OPEN" && names.length) {
+    const b = el("button", "primary", "Build one cart from everyone's picks");
+    b.onclick = async () => { try { const cart = await api(`/api/groups/${groupCode}/merge`, { method: "POST" }); clearInterval(groupTimer); groupCode = null; renderCart(cart); $("groupBox").textContent = "Cart built. Ask Genie to preview the order when you are ready."; addMsg("note", "I built one cart from everybody's picks. Say 'preview my order' and I will show it before anything is placed."); } catch (e) { addMsg("err", e.message); } };
+    box.append(b);
+  }
 }
 function showPreview(p) {
   const card = el("div", "preview" + (p.requires_second_confirmation ? " big" : ""));

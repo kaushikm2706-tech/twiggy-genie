@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join the group order · Twiggy Genie</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/static/style.css">
+<style>.wrap{max-width:640px;margin:0 auto;padding:24px 16px}.dish{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dish.no{opacity:.45}.dish small{display:block}.qty{display:flex;gap:6px;align-items:center}.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer}
+.who2{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style></head>
+<body><div class="wrap">
+<div class="logo">Twiggy <b>Genie</b></div>
+<h2 id="title">Loading…</h2>
+<div class="card" id="you"><h3>About you</h3>
+  <div class="who2"><label>Your first name<input id="gname" maxlength="24" placeholder="Priya"></label>
+  <label>Diet<select id="gdiet"><option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option><option value="veg">Vegetarian</option><option value="jain">Jain</option></select></label></div>
+  <label>Allergies</label><div id="gall" class="chips"></div>
+  <p class="fine">Dishes that are unsafe for you are greyed out and the server refuses them. You do not need an account.</p></div>
+<div class="card" style="margin-top:12px"><h3>Menu</h3><div id="menu"></div><p id="err" class="err" role="alert"></p></div>
+<div class="card" style="margin-top:12px"><h3>Everyone so far</h3><div id="people" class="muted"></div></div>
+</div>
+<script>
+const $ = (i) => document.getElementById(i), code = location.pathname.split("/").pop();
+const ALL = ["peanut","tree_nut","gluten","dairy","egg","soy","shellfish","fish","sesame"], mine = new Set(), qty = {};
+function el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+ALL.forEach((a) => { const b = el("button", "", a.replace("_", " ")); b.type = "button"; b.onclick = () => { mine.has(a) ? mine.delete(a) : mine.add(a); b.classList.toggle("on"); load(); }; $("gall").append(b); });
+$("gdiet").onchange = load; 
+async function load() {
+  const q = new URLSearchParams({ diet: $("gdiet").value, allergens: [...mine].join(",") });
+  const r = await fetch(`/api/groups/${code}?` + q);
+  if (!r.ok) { $("title").textContent = "This group link is not valid."; $("menu").textContent = ""; return; }
+  const g = await r.json();
+  $("title").textContent = `Pick your food from ${g.restaurant.name}` + (g.status !== "OPEN" ? " (closed by the host)" : "");
+  const mineNow = g.people[$("gname").value.trim()] || []; Object.keys(qty).forEach((k) => delete qty[k]); mineNow.forEach((x) => { qty[x.dish_id] = x.qty; });
+  const m = $("menu"); m.innerHTML = "";
+  g.menu.forEach((d) => {
+    const row = el("div", "dish" + (d.ok_for_you ? "" : " no")), left = el("div"); left.append(el("b", "", d.name), el("small", "muted", `₹${d.price} · ${d.veg_type}` + (d.ok_for_you ? "" : ` · not for you: ${d.why_not}`)));
+    const q = el("div", "qty"), n = el("span", "", String(qty[d.id] || 0)), minus = el("button", "", "−"), plus = el("button", "", "+");
+    minus.type = plus.type = "button"; minus.disabled = plus.disabled = !d.ok_for_you || g.status !== "OPEN";
+    const set = async (v) => { if (!$("gname").value.trim()) { $("err").textContent = "Please type your first name first."; return; }
+      const res = await fetch(`/api/groups/${code}/picks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ guest: $("gname").value, diet: $("gdiet").value, allergens: [...mine], dish_id: d.id, quantity: v }) });
+      const j = await res.json(); if (!res.ok) { $("err").textContent = (j.error && j.error.message) || "Could not add that."; return; }
+      $("err").textContent = ""; qty[d.id] = v; n.textContent = v; people(j); };
+    minus.onclick = () => set(Math.max(0, (qty[d.id] || 0) - 1)); plus.onclick = () => set(Math.min(10, (qty[d.id] || 0) + 1));
+    q.append(minus, n, plus); row.append(left, q); m.append(row);
+  });
+  people(g);
+}
+function people(g) { const p = $("people"); p.innerHTML = ""; const names = Object.keys(g.people);
+  if (!names.length) p.textContent = "Nobody has picked yet."; 
+  names.forEach((n) => { const d = el("div", "", ""); d.append(el("b", "", (n === "@host" ? "Host" : n) + ": "), document.createTextNode(g.people[n].map((x) => `${x.qty}× ${x.name}`).join(", "))); p.append(d); });
+  p.append(el("div", "", `Group total: ₹${g.total}`)); }
+load(); setInterval(() => { if (document.activeElement.tagName !== "INPUT") load(); }, 8000);
+</script></body></html>

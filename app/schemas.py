@@ -66,6 +66,7 @@ class CartLine(BaseModel):
     unit_price: int
     line_total: int
     prep_minutes: int
+    for_people: list[str] = []
 
 
 class Cart(BaseModel):

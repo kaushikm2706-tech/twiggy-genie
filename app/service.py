@@ -152,6 +152,8 @@ def _purge_old_eval_users() -> None:
         old = [r["id"] for r in tx.conn.execute(
             "SELECT id FROM users WHERE is_eval=1 AND created_at<?", (cutoff,)).fetchall()]
         for uid in old:
+            tx.conn.execute("DELETE FROM group_picks WHERE code IN (SELECT code FROM groups WHERE host_id=?)", (uid,))
+            tx.conn.execute("DELETE FROM groups WHERE host_id=?", (uid,))
             for table in ("tokens", "cart_items", "confirmations", "orders", "security_events", "conversations"):
                 tx.conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,))
             tx.conn.execute("DELETE FROM users WHERE id=?", (uid,))
@@ -353,7 +355,14 @@ def get_menu(user: dict, restaurant_id: str, *, veg_only: bool = False, max_pric
 # Cart   (M1: every cart belongs to exactly one user)
 # =====================================================================================
 def _cart_rows(user_id: str):
-    return get_db().all("SELECT dish_id, restaurant_id, qty FROM cart_items WHERE user_id=? ORDER BY dish_id", (user_id,))
+    return get_db().all("SELECT dish_id, restaurant_id, qty, eaters FROM cart_items WHERE user_id=? ORDER BY dish_id", (user_id,))
+
+
+HOST_EATER = "@host"
+
+
+def user_is_eater(user: dict, eaters_json: str) -> bool:
+    return HOST_EATER in json.loads(eaters_json)
 
 
 def _build_cart(user: dict) -> Cart:
@@ -368,8 +377,11 @@ def _build_cart(user: dict) -> Cart:
     for row in rows:
         d = cat.dishes[row["dish_id"]]
         lines.append(CartLine(dish_id=d["id"], name=d["name"], quantity=row["qty"], unit_price=d["price"],
-                              line_total=d["price"] * row["qty"], prep_minutes=d["prep_minutes"]))
-        for p in _problems(user, d):
+                              line_total=d["price"] * row["qty"], prep_minutes=d["prep_minutes"],
+                              for_people=[("You" if n == HOST_EATER else n) for n in json.loads(row["eaters"])] if row["eaters"] else []))
+        # group-merged rows were already checked against each EATER's own profile (see app/groups.py);
+        # the host's profile only applies to dishes the host is going to eat.
+        for p in (_problems(user, d) if (not row["eaters"] or user_is_eater(user, row["eaters"])) else []):
             warnings.append(f"{d['name']} {p.reason}. Remove it before ordering.")
     subtotal = sum(line.line_total for line in lines)
     fee = config.DELIVERY_FEE
@@ -439,7 +451,7 @@ def add_to_cart(user: dict, dish_id: str, quantity: int = 1, mode: str = "add", 
 
 def _cart_hash(user_id: str) -> str:
     rows = _cart_rows(user_id)
-    raw = "|".join(f"{r['restaurant_id']}:{r['dish_id']}x{r['qty']}" for r in rows)
+    raw = "|".join(f"{r['restaurant_id']}:{r['dish_id']}x{r['qty']}:{r['eaters'] or ''}" for r in rows)
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -515,7 +527,8 @@ def place_order(user: dict, confirmation_id: str, confirm_high_value: bool = Fal
                 raise DomainError("RESTAURANT_CLOSED", f"{r['name']} is closed and cannot take orders.", status=409)
             snap = json.loads(c["snapshot"])
             for line in snap["lines"]:        # re-check the profile: it may have changed since the preview
-                if _problems(user, cat.dishes[line["dish_id"]]):
+                eats = not line.get("for_people") or "You" in line["for_people"]     # group dishes were checked per eater
+                if eats and _problems(user, cat.dishes[line["dish_id"]]):
                     raise DomainError("CART_NOT_ORDERABLE", f"{line['name']} no longer fits this user's profile.", status=409)
             reasons = json.loads(c["reasons"])
             if reasons:
@@ -631,3 +644,29 @@ def recent_security_events(user: dict, limit: int = 20) -> list[dict]:
     rows = get_db().all("SELECT ts,kind,detail FROM security_events WHERE user_id=? ORDER BY id DESC LIMIT ?",
                         (user["id"], limit))
     return [{"ts": r["ts"], "kind": r["kind"], "detail": json.loads(r["detail"])} for r in rows]
+
+
+# =====================================================================================
+# Bonus: time-of-day suggestions (computed by code from the user's profile, so every one is safe for them)
+# =====================================================================================
+MEAL_CUISINES = {"breakfast": ("South Indian", "Healthy"), "lunch": ("Biryani", "North Indian", "South Indian"),
+                 "evening snacks": ("Street Food", "Desserts"), "dinner": ("North Indian", "Chinese", "Biryani", "Seafood"),
+                 "a late-night bite": ("Street Food", "Chinese", "Desserts")}
+
+
+def suggestions(user: dict, meal: str, limit: int = 4) -> list[dict]:
+    """Best-rated OPEN restaurants in the user's city, each with the best dish that is SAFE for this user
+    (diet, allergens, budget). Cuisines that suit the time of day come first; others only fill the gaps."""
+    cat = get_catalog()
+    wanted = MEAL_CUISINES.get(meal, ())
+    out = []
+    for r in cat.restaurants.values():
+        if not r["is_open"] or r["city"] != user["city"]:
+            continue
+        safe = [d for d in cat.menu[r["id"]] if not _problems(user, d) and (not user["budget"] or d["price"] <= user["budget"])]
+        if safe:
+            best = max(safe, key=lambda d: (d["rating"], -d["price"]))
+            out.append({"restaurant_id": r["id"], "restaurant": r["name"], "cuisine": r["cuisine"], "rating": r["rating"],
+                        "dish_id": best["id"], "dish": best["name"], "price": best["price"], "for": meal if r["cuisine"] in wanted else None})
+    out.sort(key=lambda x: (x["for"] is None, -x["rating"], x["price"]))
+    return out[:limit]

@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS tokens(
   kind TEXT NOT NULL, created_at REAL NOT NULL, expires_at REAL);
 CREATE TABLE IF NOT EXISTS cart_items(
   user_id TEXT NOT NULL REFERENCES users(id), dish_id TEXT NOT NULL, restaurant_id TEXT NOT NULL,
-  qty INTEGER NOT NULL, PRIMARY KEY(user_id, dish_id));
+  qty INTEGER NOT NULL, eaters TEXT, PRIMARY KEY(user_id, dish_id));
 CREATE TABLE IF NOT EXISTS confirmations(
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), cart_hash TEXT NOT NULL,
   restaurant_id TEXT NOT NULL, total INTEGER NOT NULL, snapshot TEXT NOT NULL,
@@ -33,6 +33,12 @@ CREATE TABLE IF NOT EXISTS security_events(
 CREATE TABLE IF NOT EXISTS conversations(
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), state TEXT NOT NULL,
   messages TEXT NOT NULL, updated_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS groups(
+  code TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES users(id), restaurant_id TEXT NOT NULL,
+  status TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS group_picks(
+  code TEXT NOT NULL REFERENCES groups(code), guest TEXT NOT NULL, diet TEXT NOT NULL, allergens TEXT NOT NULL,
+  dish_id TEXT NOT NULL, qty INTEGER NOT NULL, PRIMARY KEY(code, guest, dish_id));
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, placed_at);
 CREATE INDEX IF NOT EXISTS idx_events_user ON security_events(user_id, ts);
 """
