@@ -38,3 +38,35 @@ def context(user: dict = Depends(current_user)):
     meal = genie.meal_time()
     return {"meal_time": meal, "suggestions": service.suggestions(user, meal), "usual": genie.usual_order(user), "brain": default_brain().name,
             "model": config.LLM_MODEL if config.LLM_API_KEY else None}
+
+
+_llm_check_cache: dict = {"at": 0.0, "value": None}
+
+
+@router.get("/llm/health")
+async def llm_health():
+    """Tells the owner WHY the language model is or is not answering. Never returns the key; cached for 60 s."""
+    import time
+
+    import httpx
+    if _llm_check_cache["value"] and time.time() - _llm_check_cache["at"] < 60:
+        return _llm_check_cache["value"]
+    out = {"configured": bool(config.LLM_API_KEY), "model": config.LLM_MODEL,
+           "provider_host": config.LLM_BASE_URL.split("//")[-1].split("/")[0],
+           "key_length": len(config.LLM_API_KEY), "key_has_whitespace": config.LLM_API_KEY != config.LLM_API_KEY.strip()}
+    if config.LLM_API_KEY:
+        try:
+            async with httpx.AsyncClient(timeout=20) as c:
+                r = await c.post(config.LLM_BASE_URL.rstrip("/") + "/chat/completions",
+                                 headers={"Authorization": f"Bearer {config.LLM_API_KEY.strip()}"},
+                                 json={"model": config.LLM_MODEL, "max_tokens": 5, "messages": [{"role": "user", "content": "hi"}]})
+            out["status"] = r.status_code
+            out["ok"] = r.status_code == 200
+            if r.status_code != 200:
+                out["error"] = r.text.replace(config.LLM_API_KEY, "***")[:300]
+        except Exception as e:                                       # noqa: BLE001
+            out.update(ok=False, status=None, error=f"{type(e).__name__}: {e}"[:300])
+    else:
+        out.update(ok=False, error="LLM_API_KEY is not set on the server")
+    _llm_check_cache.update(at=time.time(), value=out)
+    return out

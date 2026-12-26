@@ -113,3 +113,13 @@ async def test_llm_outage_falls_back_to_offline_brain_with_a_notice(server):
     evs = [e async for e in genie.run_turn(user, tok, None, "chicken biryani for two", brain=Down(), mcp_url=server.url + "/mcp")]
     assert any(e["type"] == "notice" for e in evs) and any(e["type"] == "preview" for e in evs)
     assert not any(e["type"] == "error" for e in evs) and [e for e in evs if e["type"] == "done"][0]["fallback"] is True
+
+
+async def test_offline_brain_never_adds_a_dish_above_the_stated_budget(server):
+    tok = service.create_eval_user({"diet": "veg", "allergens": ["peanut"], "city": "Chennai", "budget": 1000})
+    user = service.user_from_token(tok)
+    evs = [e async for e in genie.run_turn(user, tok, None, "a light lunch under 300", brain=RuleBrain(), mcp_url=server.url + "/mcp")]
+    cart = service.view_cart(user)
+    assert all(line.line_total <= 300 for line in cart.lines)
+    text = "".join(e.get("text", "") for e in evs if e["type"] == "token")
+    assert "TOOL ERROR" not in text and "data only" not in text

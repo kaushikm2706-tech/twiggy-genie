@@ -25,6 +25,13 @@ class BrainError(Exception):
     pass
 
 
+def _tidy(err: str) -> str:
+    """Turn the raw tool error (with its data-only wrapper) into one readable sentence."""
+    err = re.sub(r"^TOOL ERROR[^\n]*\n", "", err)
+    err = re.sub(r"^Error executing tool \w+:\s*", "", err)
+    return err.split("Next step")[0].strip()[:240]
+
+
 # =====================================================================================
 # 1. Real LLM over HTTP (streaming)
 # =====================================================================================
@@ -146,7 +153,7 @@ class RuleBrain:
                 return self._say(f"This is a bigger order (Rs {m.group(1) if m else '?'}), so I want to be extra sure. "
                                  "Do you confirm it once more?")
             if name == "place_order" and isinstance(res, str):
-                return self._say("I could not place the order: " + res.split("Next step")[0][-200:])
+                return self._say("I could not place the order: " + _tidy(res))
             if name == "track_order" and isinstance(res, dict) and "status" in res:
                 return self._say(f"Order {res['order_id']} is {res['status'].replace('_', ' ').lower()}. {res['message']}")
             if name == "cancel_order" and isinstance(res, dict) and "status" in res:
@@ -159,12 +166,18 @@ class RuleBrain:
                 m = re.search(r"under\s*(?:rs\.?|₹)?\s*(\d+)", text)
                 return [self._call("preview_order", **({"max_total": int(m.group(1))} if m else {}))]
             if name == "preview_order" and isinstance(res, str):
-                return self._say("I could not prepare that order: " + res.split("Next step")[0][-200:])
+                return self._say("I could not prepare that order: " + _tidy(res))
             if name == "get_menu" and isinstance(res, dict):
                 dishes = res.get("dishes") or []
                 if not dishes:
                     return self._say("That restaurant has nothing I can safely offer you for that request.")
                 qty = self._quantity(text)
+                lim = re.search(r"under\s*(?:rs\.?|₹)?\s*(\d+)", text)
+                if lim:                                   # only pick a dish that fits the stated budget for ALL the portions
+                    dishes = [d for d in dishes if d["price"] * qty <= int(lim.group(1))]
+                    if not dishes:
+                        return self._say(f"Nothing at that restaurant fits under Rs {lim.group(1)} for {qty}. "
+                                         "Want me to try another restaurant or raise the budget?")
                 return [self._call("add_to_cart", dish_id=dishes[0]["id"], quantity=qty)]
             if name == "search_restaurants" and isinstance(res, dict):
                 if not res["restaurants"]:

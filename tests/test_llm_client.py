@@ -80,3 +80,12 @@ async def test_429_is_retried_then_succeeds(brain):
 async def test_server_error_raises_brain_error(brain):
     with pytest.raises(BrainError):
         await collect(brain, "always_500")
+
+
+async def test_llm_health_reports_missing_key_without_leaking_anything(server, monkeypatch):
+    import httpx
+    from app import config
+    monkeypatch.setattr(config, "LLM_API_KEY", "")
+    async with httpx.AsyncClient(base_url=server.url) as c:
+        j = (await c.get("/api/llm/health")).json()
+    assert j["configured"] is False and j["ok"] is False and "LLM_API_KEY" in j["error"]
