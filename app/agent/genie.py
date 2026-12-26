@@ -16,7 +16,7 @@ import json
 import re
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import AsyncIterator
 from zoneinfo import ZoneInfo
 
@@ -26,6 +26,9 @@ from mcp.client.streamable_http import streamablehttp_client
 from .. import config, service
 from ..db import get_db
 from .llm import BrainError, RuleBrain, default_brain
+
+# Last time the language model failed mid-conversation (shown on /api/llm/health; the key is never in it).
+LAST_LLM_FAILURE: dict = {"at": None, "reason": None}
 
 MAX_STEPS = 8
 HISTORY_LIMIT = 40
@@ -257,6 +260,8 @@ async def run_turn(user: dict, raw_token: str, conv_id: str | None, text: str, a
                         # with the offline brain, and SAY so. Every guardrail is in the server, so safety is unchanged.
                         brain = RuleBrain()
                         stats["fallback"] = True
+                        LAST_LLM_FAILURE.update(at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                                reason=str(e).replace(config.LLM_API_KEY or "\0", "***")[:300])
                         yield {"type": "notice", "message": "My language model is busy right now, so a simpler helper is "
                                                            "answering. Everything stays safe, but I may understand less.", "reason": str(e)[:120]}
                         continue

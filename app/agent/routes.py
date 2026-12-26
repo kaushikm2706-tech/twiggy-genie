@@ -50,7 +50,7 @@ async def llm_health():
 
     import httpx
     if _llm_check_cache["value"] and time.time() - _llm_check_cache["at"] < 60:
-        return _llm_check_cache["value"]
+        return {**_llm_check_cache["value"], "last_chat_failure": dict(genie.LAST_LLM_FAILURE)}
     out = {"configured": bool(config.LLM_API_KEY), "model": config.LLM_MODEL,
            "provider_host": config.LLM_BASE_URL.split("//")[-1].split("/")[0],
            "key_length": len(config.LLM_API_KEY), "key_has_whitespace": config.LLM_API_KEY != config.LLM_API_KEY.strip()}
@@ -68,5 +68,6 @@ async def llm_health():
             out.update(ok=False, status=None, error=f"{type(e).__name__}: {e}"[:300])
     else:
         out.update(ok=False, error="LLM_API_KEY is not set on the server")
+    out["last_chat_failure"] = dict(genie.LAST_LLM_FAILURE)
     _llm_check_cache.update(at=time.time(), value=out)
     return out

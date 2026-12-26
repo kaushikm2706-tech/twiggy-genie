@@ -78,6 +78,14 @@ function greet(me, ctx) {
 }
 function addMsg(cls, text) { const m = el("div", "msg " + cls, text); $("log").append(m); scroll(); return m; }
 const addGenie = (t) => addMsg("genie", t);
+// Minimal, safe formatting: **bold** becomes <strong>; everything else stays plain text (nodes, never innerHTML).
+function renderRich(node, raw) {
+  node._raw = raw; node.textContent = "";
+  raw.split(/(\*\*[^*\n]+\*\*)/g).forEach((part) => {
+    if (/^\*\*[^*\n]+\*\*$/.test(part)) node.append(el("strong", "", part.slice(2, -2)));
+    else if (part) node.append(document.createTextNode(part));
+  });
+}
 function scroll() { const l = $("log"); l.scrollTop = l.scrollHeight; }
 
 // ------------------------------------------------------------------ chat streaming
@@ -101,7 +109,7 @@ async function send(text, action) {
 function handle(ev, trace) {
   switch (ev.type) {
     case "start": convId = ev.conversation_id; break;
-    case "token": if (!currentGenie) currentGenie = addGenie(""); currentGenie.textContent += ev.text; scroll(); break;
+    case "token": if (!currentGenie) currentGenie = addGenie(""); renderRich(currentGenie, (currentGenie._raw || "") + ev.text); scroll(); break;
     case "tool_call": {
       if (!trace) { trace = el("div", "trace"); $("log").append(trace); }
       currentGenie = null;
