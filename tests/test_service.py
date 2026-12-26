@@ -261,3 +261,14 @@ def test_eval_token_creates_fresh_user_with_that_profile():
     u1, u2 = service.user_from_token(t1), service.user_from_token(t2)
     assert u1["id"] != u2["id"] and u1["diet"] == "jain" and u1["allergens"] == ["peanut"] and u1["budget"] == 500
     assert service.user_from_token("nope") is None
+
+
+def test_query_with_mood_words_is_rescued_but_unknown_restaurant_is_not():
+    """LLMs put "light lunch" or "biryani" in `query`, which only matches restaurant names; the tool must still help."""
+    u = make_user(diet="veg", allergens=["peanut"], city="Chennai")
+    r = service.search_restaurants(u, query="light lunch", max_price=300, veg_only=True)
+    assert r.restaurants and any("NAMES" in n for n in r.notes)
+    r2 = service.search_restaurants(u, query="biryani", max_price=300, veg_only=True)
+    assert r2.restaurants
+    r3 = service.search_restaurants(u, query="Spice House 7")          # a name that does not exist stays a miss
+    assert not r3.restaurants and any("No restaurant is called" in n for n in r3.notes)

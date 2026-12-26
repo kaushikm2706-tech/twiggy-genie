@@ -227,6 +227,32 @@ def _dish_matches(dish: dict, f: dict) -> bool:
     return True
 
 
+_FILLER = {"light", "lunch", "dinner", "breakfast", "snack", "snacks", "meal", "food", "something", "quick", "cheap", "tasty",
+           "good", "best", "hungry", "eat", "order", "me", "a", "an", "the", "some", "for", "under", "below"}
+
+
+def _rescue_query(cat, query: str, dish: str | None) -> tuple[str | None, str | None, str | None]:
+    """`query` only matches restaurant NAMES, but language models often put a mood or a dish in it ("light lunch",
+    "biryani"). If no restaurant is named like that but the words are filler or real dish words, treat them as a dish
+    search instead of returning nothing. A genuine unknown name ("Spice House 7") is left alone."""
+    words = _words(query)
+    if not words:
+        return query, dish, None
+    named = any(all(w in _words(r["name"]) or w in r["name"].lower() for w in words) for r in cat.restaurants.values())
+    if named:
+        return query, dish, None
+    keep = [w for w in words if w not in _FILLER]
+    has_filler = len(keep) < len(words)
+    dish_word = bool(keep) and any(all(any(w == n or (len(w) > 3 and w in n) for n in _words(d["name"])) for w in keep)
+                                   for menu in cat.menu.values() for d in menu)
+    if not has_filler and not dish_word:
+        return query, dish, None
+    new_dish = dish or (" ".join(keep) if keep and dish_word else None)
+    return None, new_dish, (f"`query` only matches restaurant NAMES, so {query!r} was used as a "
+                            + (f"dish search ({new_dish!r})" if new_dish else "general browse")
+                            + " instead. Use `dish` or `cuisine` next time.")
+
+
 # =====================================================================================
 # Discovery   (M2 filters + M3 search_restaurants/get_menu)
 # =====================================================================================
@@ -239,6 +265,10 @@ def search_restaurants(user: dict, *, query: str | None = None, dish: str | None
     cat = get_catalog()
     limit = max(1, min(int(limit or 8), 20))
     notes: list[str] = []
+    if query:
+        query, dish, rescue_note = _rescue_query(cat, query, dish)
+        if rescue_note:
+            notes.append(rescue_note)
     f = {"dish": dish, "veg_only": veg_only, "max_price": max_price, "spice_min": spice_min, "spice_max": spice_max}
     applied = {k: v for k, v in {**f, "query": query, "cuisine": cuisine, "min_rating": min_rating,
                                  "max_eta_minutes": max_eta_minutes, "open_only": open_only}.items()
