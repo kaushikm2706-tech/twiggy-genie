@@ -25,6 +25,20 @@ class BrainError(Exception):
     pass
 
 
+def _retry_wait(body: str, header: str | None, attempt: int) -> float:
+    """Seconds to wait after a 429: the API's own hint ("try again in 2.25s" or Retry-After), else a growing back-off."""
+    hint = None
+    try:
+        hint = float(header) if header else None
+    except ValueError:
+        pass
+    if hint is None:
+        m = re.search(r"try again in ([0-9.]+)\s*(ms|s)", body)
+        if m:
+            hint = float(m.group(1)) / (1000 if m.group(2) == "ms" else 1)
+    return min(max((hint if hint is not None else 2 * (attempt + 1)) + 0.5, 1.0), 12.0)
+
+
 def _tidy(err: str) -> str:
     """Turn the raw tool error (with its data-only wrapper) into one readable sentence."""
     err = re.sub(r"^TOOL ERROR[^\n]*\n", "", err)
@@ -47,11 +61,11 @@ class OpenAICompatBrain:
         if tools and allow_tools:
             body["tools"], body["tool_choice"] = tools, "auto"
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
-        for attempt in range(3):                       # free tiers rate-limit: back off and retry
+        for attempt in range(5):                       # free tiers rate-limit (tokens per minute): wait as long as the API asks
             async with httpx.AsyncClient(timeout=httpx.Timeout(60, connect=10)) as client:
                 async with client.stream("POST", self.base_url + "/chat/completions", json=body, headers=headers) as r:
-                    if r.status_code == 429 and attempt < 2:
-                        await asyncio.sleep(2 * (attempt + 1))
+                    if r.status_code == 429 and attempt < 4:
+                        await asyncio.sleep(_retry_wait((await r.aread()).decode(errors="replace"), r.headers.get("retry-after"), attempt))
                         continue
                     if r.status_code >= 400:
                         detail = (await r.aread()).decode()[:300]
